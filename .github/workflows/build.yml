@@ -11,7 +11,7 @@ permissions:
 
 env:
   # ВАЖНО: впиши сюда адрес, по которому открывается твой мессенджер в браузере. Обязательно с https:// и со слешем в конце.
-  APP_URL: "https://rk57467567-ctrl.github.io/numa//https://github.com/rk57467567-ctrl/numa/"
+  APP_URL: "https://rk57467567-ctrl.github.io/numa/"
   APP_NAME: "Numa"
 
 jobs:
