@@ -1,0 +1,359 @@
+name: Build APK
+
+# Запускается сам при каждом коммите в main и вручную (вкладка Actions -> Build APK -> Run workflow).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+env:
+  # ВАЖНО: впиши сюда адрес, по которому открывается твой мессенджер в браузере. Обязательно с https:// и со слешем в конце.
+  APP_URL: "https://ВАШ-ЛОГИН.github.io/ВАШ-РЕПОЗИТОРИЙ/"
+  APP_NAME: "Numa"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check APP_URL
+        run: |
+          case "$APP_URL" in
+            *ВАШ*|"") echo "::error::Впиши адрес мессенджера в строку APP_URL в начале build.yml"; exit 1 ;;
+          esac
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Create project files
+        run: |
+          mkdir -p app/src/main/kotlin/app/numa/messenger
+          mkdir -p app/src/main/assets
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+
+          cat > settings.gradle.kts <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "Numa"
+          include(":app")
+          EOF
+
+          cat > build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF
+
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
+          android.useAndroidX=false
+          android.nonTransitiveRClass=true
+          kotlin.code.style=official
+          EOF
+
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+
+          val run = (System.getenv("RUN_NUMBER") ?: "1").toInt()
+
+          android {
+              namespace = "app.numa.messenger"
+              compileSdk = 34
+
+              defaultConfig {
+                  applicationId = "app.numa.messenger"
+                  minSdk = 26
+                  targetSdk = 34
+                  versionCode = run
+                  versionName = "1.0.$run"
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+
+              <application
+                  android:allowBackup="false"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:label="@string/app_name"
+                  android:theme="@style/AppTheme"
+                  android:usesCleartextTraffic="false">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|uiMode"
+                      android:screenOrientation="portrait"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/res/values/strings.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">APP_NAME_PLACEHOLDER</string>
+              <string name="app_url" translatable="false">APP_URL_PLACEHOLDER</string>
+          </resources>
+          EOF
+          sed -i "s|APP_NAME_PLACEHOLDER|$APP_NAME|; s|APP_URL_PLACEHOLDER|$APP_URL|" app/src/main/res/values/strings.xml
+
+          cat > app/src/main/res/values/colors.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="bg">#151e27</color>
+              <color name="ic_bg">#229af0</color>
+          </resources>
+          EOF
+
+          cat > app/src/main/res/values/themes.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="android:Theme.DeviceDefault.NoActionBar">
+                  <item name="android:windowBackground">@color/bg</item>
+                  <item name="android:statusBarColor">@color/bg</item>
+                  <item name="android:navigationBarColor">@color/bg</item>
+              </style>
+          </resources>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_fg.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M54,30 C41,30 31,38 31,49 C31,55 34,60 39,64 L37,76 L49,70 C50.6,70.3 52.3,70.5 54,70.5 C67,70.5 77,62 77,49.5 C77,38 67,30 54,30 Z" />
+          </vector>
+          EOF
+
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_bg" />
+              <foreground android:drawable="@drawable/ic_fg" />
+          </adaptive-icon>
+          EOF
+
+          cat > app/src/main/assets/offline.html <<'EOF'
+          <!DOCTYPE html>
+          <html lang="ru">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <style>
+            body{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#151e27;color:#fff;font:16px -apple-system,Roboto,sans-serif;text-align:center;padding:0 24px}
+            p{margin:0;color:#8e9aa8}
+            h2{margin:0}
+            button{margin-top:10px;padding:13px 34px;border:0;border-radius:24px;background:#229af0;color:#fff;font-size:16px;font-weight:500}
+          </style>
+          </head>
+          <body>
+            <h2>Нет соединения</h2>
+            <p>Проверь интернет и попробуй ещё раз</p>
+            <button onclick="location.replace(new URLSearchParams(location.search).get('u'))">Повторить</button>
+          </body>
+          </html>
+          EOF
+
+          cat > app/src/main/kotlin/app/numa/messenger/MainActivity.kt <<'EOF'
+          package app.numa.messenger
+
+          import android.annotation.SuppressLint
+          import android.app.Activity
+          import android.content.ActivityNotFoundException
+          import android.content.Intent
+          import android.graphics.Color
+          import android.net.Uri
+          import android.os.Bundle
+          import android.webkit.CookieManager
+          import android.webkit.ValueCallback
+          import android.webkit.WebChromeClient
+          import android.webkit.WebResourceError
+          import android.webkit.WebResourceRequest
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+
+          class MainActivity : Activity() {
+
+              private lateinit var web: WebView
+              private var filePicker: ValueCallback<Array<Uri>>? = null
+              private val rcFile = 1001
+              private val appUrl by lazy { getString(R.string.app_url) }
+
+              // Кнопка "Назад" нажимает на кнопки возврата внутри самого мессенджера: шторка, меню, поиск, экран назад.
+              private val backJs = """
+                  (function(){
+                    var q=['.ov','.mback','[data-a="sclose"]','[data-a="back"]'];
+                    for(var i=0;i<q.length;i++){var e=document.querySelector(q[i]);if(e){e.click();return true}}
+                    return false;
+                  })()
+              """.trimIndent()
+
+              @SuppressLint("SetJavaScriptEnabled")
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  val bg = Color.parseColor("#151e27")
+                  window.statusBarColor = bg
+                  window.navigationBarColor = bg
+
+                  web = WebView(this)
+                  web.setBackgroundColor(bg)
+                  setContentView(web)
+
+                  val s = web.settings
+                  s.javaScriptEnabled = true
+                  s.domStorageEnabled = true
+                  s.allowFileAccess = false
+                  s.textZoom = 100
+                  s.setSupportZoom(false)
+                  s.builtInZoomControls = false
+                  s.mediaPlaybackRequiresUserGesture = false
+                  s.userAgentString = s.userAgentString + " NumaApp/1.0"
+                  CookieManager.getInstance().setAcceptCookie(true)
+
+                  web.webViewClient = object : WebViewClient() {
+                      override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                          if (!request.isForMainFrame) return false
+                          val u = request.url
+                          if (u.scheme == "file") return false
+                          if (u.host == Uri.parse(appUrl).host) return false
+                          try {
+                              startActivity(Intent(Intent.ACTION_VIEW, u))
+                          } catch (e: ActivityNotFoundException) {
+                          }
+                          return true
+                      }
+
+                      override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                          if (request.isForMainFrame) {
+                              view.loadUrl("file:///android_asset/offline.html?u=" + Uri.encode(appUrl))
+                          }
+                      }
+                  }
+
+                  web.webChromeClient = object : WebChromeClient() {
+                      override fun onShowFileChooser(
+                          view: WebView,
+                          callback: ValueCallback<Array<Uri>>,
+                          params: FileChooserParams
+                      ): Boolean {
+                          filePicker?.onReceiveValue(null)
+                          filePicker = callback
+                          return try {
+                              startActivityForResult(params.createIntent(), rcFile)
+                              true
+                          } catch (e: ActivityNotFoundException) {
+                              filePicker = null
+                              false
+                          }
+                      }
+                  }
+
+                  if (savedInstanceState == null) {
+                      web.loadUrl(appUrl)
+                  } else {
+                      web.restoreState(savedInstanceState)
+                  }
+              }
+
+              @Deprecated("Deprecated in Java")
+              override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+                  if (requestCode == rcFile) {
+                      filePicker?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+                      filePicker = null
+                  } else {
+                      @Suppress("DEPRECATION")
+                      super.onActivityResult(requestCode, resultCode, data)
+                  }
+              }
+
+              @Deprecated("Deprecated in Java")
+              override fun onBackPressed() {
+                  web.evaluateJavascript(backJs) { result ->
+                      if (result != "true") moveTaskToBack(true)
+                  }
+              }
+
+              override fun onSaveInstanceState(outState: Bundle) {
+                  super.onSaveInstanceState(outState)
+                  web.saveState(outState)
+              }
+
+              override fun onDestroy() {
+                  web.destroy()
+                  super.onDestroy()
+              }
+          }
+          EOF
+
+      - name: Build APK
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Prepare APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk "$APP_NAME.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APP_NAME }}-apk
+          path: ${{ env.APP_NAME }}.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: ${{ env.APP_NAME }} build ${{ github.run_number }}
+          files: ${{ env.APP_NAME }}.apk
