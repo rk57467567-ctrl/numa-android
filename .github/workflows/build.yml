@@ -31,8 +31,7 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Accept Android licenses
-        run: 'yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true'
+      - uses: android-actions/setup-android@v3
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -114,9 +113,13 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
               <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-feature android:name="android.hardware.camera" android:required="false" />
 
               <application
                   android:allowBackup="false"
+                  android:hardwareAccelerated="true"
                   android:icon="@mipmap/ic_launcher"
                   android:roundIcon="@mipmap/ic_launcher"
                   android:label="@string/app_name"
@@ -150,8 +153,8 @@ jobs:
           cat > app/src/main/res/values/colors.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <color name="bg">#151e27</color>
-              <color name="ic_bg">#229af0</color>
+              <color name="bg">#000000</color>
+              <color name="ic_bg">#000000</color>
           </resources>
           EOF
 
@@ -159,24 +162,146 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
               <style name="AppTheme" parent="android:Theme.DeviceDefault.NoActionBar">
-                  <item name="android:windowBackground">@color/bg</item>
+                  <item name="android:windowBackground">@drawable/splash</item>
                   <item name="android:statusBarColor">@color/bg</item>
                   <item name="android:navigationBarColor">@color/bg</item>
               </style>
           </resources>
           EOF
 
-          cat > app/src/main/res/drawable/ic_fg.xml <<'EOF'
+          mkdir -p app/src/main/res/drawable-nodpi
+          base64 -d > app/src/main/res/drawable-nodpi/ic_fg.webp <<'EOF'
+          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
+          AAAAAQEgAAAAAAAAAAUQGA0WgIuyn8bwAAA=
+          EOF
+
+          cat > app/src/main/res/drawable/splash.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp"
-              android:height="108dp"
-              android:viewportWidth="108"
-              android:viewportHeight="108">
-              <path
-                  android:fillColor="#FFFFFF"
-                  android:pathData="M54,30 C41,30 31,38 31,49 C31,55 34,60 39,64 L37,76 L49,70 C50.6,70.3 52.3,70.5 54,70.5 C67,70.5 77,62 77,49.5 C77,38 67,30 54,30 Z" />
-          </vector>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item android:drawable="@color/bg" />
+              <item android:drawable="@drawable/ic_fg" android:gravity="center" android:width="220dp" android:height="220dp" />
+          </layer-list>
           EOF
 
           cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
@@ -194,7 +319,7 @@ jobs:
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1">
           <style>
-            body{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#151e27;color:#fff;font:16px -apple-system,Roboto,sans-serif;text-align:center;padding:0 24px}
+            body{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#000000;color:#fff;font:16px -apple-system,Roboto,sans-serif;text-align:center;padding:0 24px}
             p{margin:0;color:#8e9aa8}
             h2{margin:0}
             button{margin-top:10px;padding:13px 34px;border:0;border-radius:24px;background:#229af0;color:#fff;font-size:16px;font-weight:500}
@@ -211,10 +336,23 @@ jobs:
           cat > app/src/main/kotlin/app/numa/messenger/MainActivity.kt <<'EOF'
           package app.numa.messenger
 
+          import android.Manifest
           import android.annotation.SuppressLint
           import android.app.Activity
           import android.content.ActivityNotFoundException
           import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.os.Build
+          import android.provider.MediaStore
+          import android.content.ContentValues
+          import android.webkit.PermissionRequest
+          import android.webkit.WebResourceResponse
+          import android.webkit.WebSettings
+          import java.io.File
+          import java.net.HttpURLConnection
+          import java.net.URL
           import android.graphics.Color
           import android.net.Uri
           import android.os.Bundle
@@ -231,21 +369,87 @@ jobs:
               private lateinit var web: WebView
               private var filePicker: ValueCallback<Array<Uri>>? = null
               private val rcFile = 1001
+              private var cameraUri: Uri? = null
+              @Volatile private var refreshing = false
               private val appUrl by lazy { getString(R.string.app_url) }
 
               // Кнопка "Назад" нажимает на кнопки возврата внутри самого мессенджера: шторка, меню, поиск, экран назад.
               private val backJs = """
                   (function(){
-                    var q=['.ov','.mback','[data-a="sclose"]','[data-a="back"]'];
-                    for(var i=0;i<q.length;i++){var e=document.querySelector(q[i]);if(e){e.click();return true}}
+                    var q=['.zoom button','.pop','.ov','.mback','[data-a="sclose"]','[data-a="back"]'];
+                    for(var i=0;i<q.length;i++){var e=document.querySelector(q[i]);if(e){if(e.classList.contains('pop'))e.remove();else e.click();return true}}
                     return false;
                   })()
               """.trimIndent()
 
+              // Страница открывается из памяти телефона сразу, а свежая версия скачивается в фоне
+              // и включается при следующем запуске.
+              private val pageFile by lazy { File(filesDir, "page.html") }
+
+              private fun isMainPage(u: Uri): Boolean {
+                  val app = Uri.parse(appUrl)
+                  val path = u.path ?: return false
+                  return u.host == app.host && (path == app.path || path == app.path + "index.html")
+              }
+
+              private fun refreshPage() {
+                  if (refreshing) return
+                  refreshing = true
+                  Thread {
+                      try {
+                          val c = URL(appUrl + "?t=" + System.currentTimeMillis()).openConnection() as HttpURLConnection
+                          c.connectTimeout = 10000
+                          c.readTimeout = 30000
+                          c.useCaches = false
+                          if (c.responseCode == 200) {
+                              val bytes = c.inputStream.use { it.readBytes() }
+                              if (String(bytes).contains("</html>")) {
+                                  val tmp = File(filesDir, "page.tmp")
+                                  tmp.writeBytes(bytes)
+                                  tmp.renameTo(pageFile)
+                              }
+                          }
+                          c.disconnect()
+                      } catch (e: Exception) {
+                      } finally {
+                          refreshing = false
+                      }
+                  }.start()
+              }
+
+              private fun granted(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+
+              private fun askPermissions() {
+                  val need = mutableListOf<String>()
+                  if (!granted(Manifest.permission.CAMERA)) need.add(Manifest.permission.CAMERA)
+                  if (Build.VERSION.SDK_INT >= 33 && !granted("android.permission.POST_NOTIFICATIONS")) {
+                      need.add("android.permission.POST_NOTIFICATIONS")
+                  }
+                  if (need.isNotEmpty()) requestPermissions(need.toTypedArray(), 2001)
+              }
+
+              // Пункт "Камера" в окне выбора фото (Android 10 и новее)
+              private fun cameraIntent(): Intent? {
+                  if (Build.VERSION.SDK_INT < 29 || !granted(Manifest.permission.CAMERA)) return null
+                  val values = ContentValues()
+                  values.put(MediaStore.Images.Media.DISPLAY_NAME, "numa_" + System.currentTimeMillis() + ".jpg")
+                  values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                  cameraUri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
+                  return Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                      .putExtra(MediaStore.EXTRA_OUTPUT, cameraUri)
+                      .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+              }
+
+              private fun hasData(u: Uri): Boolean = try {
+                  contentResolver.openInputStream(u)?.use { it.read() != -1 } ?: false
+              } catch (e: Exception) {
+                  false
+              }
+
               @SuppressLint("SetJavaScriptEnabled")
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
-                  val bg = Color.parseColor("#151e27")
+                  val bg = Color.parseColor("#000000")
                   window.statusBarColor = bg
                   window.navigationBarColor = bg
 
@@ -256,6 +460,10 @@ jobs:
                   val s = web.settings
                   s.javaScriptEnabled = true
                   s.domStorageEnabled = true
+                  s.databaseEnabled = true
+                  s.cacheMode = WebSettings.LOAD_DEFAULT
+                  s.offscreenPreRaster = true
+                  web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
                   s.allowFileAccess = false
                   s.textZoom = 100
                   s.setSupportZoom(false)
@@ -265,6 +473,13 @@ jobs:
                   CookieManager.getInstance().setAcceptCookie(true)
 
                   web.webViewClient = object : WebViewClient() {
+                      override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                          if (!request.isForMainFrame || request.method != "GET" || !isMainPage(request.url)) return null
+                          val saved = pageFile.exists() && pageFile.length() > 1000
+                          refreshPage()
+                          return if (saved) WebResourceResponse("text/html", "utf-8", pageFile.inputStream()) else null
+                      }
+
                       override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                           if (!request.isForMainFrame) return false
                           val u = request.url
@@ -285,6 +500,15 @@ jobs:
                   }
 
                   web.webChromeClient = object : WebChromeClient() {
+                      override fun onPermissionRequest(request: PermissionRequest) {
+                          runOnUiThread {
+                              val ours = request.origin.host == Uri.parse(appUrl).host
+                              val video = request.resources.filter { it == PermissionRequest.RESOURCE_VIDEO_CAPTURE }
+                              if (ours && video.isNotEmpty() && granted(Manifest.permission.CAMERA)) request.grant(video.toTypedArray())
+                              else request.deny()
+                          }
+                      }
+
                       override fun onShowFileChooser(
                           view: WebView,
                           callback: ValueCallback<Array<Uri>>,
@@ -293,7 +517,10 @@ jobs:
                           filePicker?.onReceiveValue(null)
                           filePicker = callback
                           return try {
-                              startActivityForResult(params.createIntent(), rcFile)
+                              val chooser = Intent.createChooser(params.createIntent(), "Фото")
+                              cameraUri = null
+                              cameraIntent()?.let { chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(it)) }
+                              startActivityForResult(chooser, rcFile)
                               true
                           } catch (e: ActivityNotFoundException) {
                               filePicker = null
@@ -301,6 +528,10 @@ jobs:
                           }
                       }
                   }
+
+                  val channel = NotificationChannel("messages", "Сообщения", NotificationManager.IMPORTANCE_HIGH)
+                  getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+                  askPermissions()
 
                   if (savedInstanceState == null) {
                       web.loadUrl(appUrl)
@@ -312,7 +543,14 @@ jobs:
               @Deprecated("Deprecated in Java")
               override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
                   if (requestCode == rcFile) {
-                      filePicker?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
+                      var result = WebChromeClient.FileChooserParams.parseResult(resultCode, data)
+                      val shot = cameraUri
+                      if (shot != null) {
+                          if (resultCode == RESULT_OK && result == null && hasData(shot)) result = arrayOf(shot)
+                          else if (!hasData(shot)) contentResolver.delete(shot, null, null)
+                          cameraUri = null
+                      }
+                      filePicker?.onReceiveValue(result)
                       filePicker = null
                   } else {
                       @Suppress("DEPRECATION")
